@@ -1,0 +1,39 @@
+services:
+  app:
+    build: .
+    container_name: tender_app
+    ports:
+      - "8000:8000"
+    environment:
+      DATABASE_URL: postgresql://tender:tender@db:5432/tender_db
+      REDIS_URL: redis://redis:6379/0
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_started
+    restart: unless-stopped
+
+  db:
+    image: postgres:16-alpine
+    container_name: tender_db
+    environment:
+      POSTGRES_USER: tender
+      POSTGRES_PASSWORD: tender
+      POSTGRES_DB: tender_db
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tender -d tender_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    container_name: tender_redis
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
